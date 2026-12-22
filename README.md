@@ -7,3 +7,5 @@ Backend project akhir Pengembangan Web Service.
 ### Minggu 1
 - Inisialisasi project Express
 - Menambahkan endpoint `GET /api/health`
+- Koneksi Supabase, model, relasi, dan seed petugas
+- Endpoint `POST /api/auth/register`
