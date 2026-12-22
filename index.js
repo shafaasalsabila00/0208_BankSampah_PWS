@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const sequelize = require('./config/database');
 
 const app = express();
 
@@ -16,6 +17,11 @@ if (require.main === module) {
   app.listen(port, () => {
     console.log(`Server berjalan di http://localhost:${port}`);
   });
+
+  sequelize
+    .authenticate()
+    .then(() => console.log('Database terhubung'))
+    .catch((err) => console.error('Gagal konek database:', err.message));
 }
 
 module.exports = app;
