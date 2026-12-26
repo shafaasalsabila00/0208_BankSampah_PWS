@@ -82,4 +82,71 @@ async function create(req, res) {
   }
 }
 
-module.exports = { getAll, create };
+async function update(req, res) {
+  try {
+    const id = Number(req.params.id);
+    const { user_id, jenis_sampah_id, berat_kg, tanggal } = req.body || {};
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ message: 'ID setoran tidak valid' });
+    }
+    if (user_id !== undefined) {
+      return res.status(400).json({ message: 'user_id tidak bisa diubah' });
+    }
+    if ([jenis_sampah_id, berat_kg, tanggal].every((v) => v === undefined)) {
+      return res.status(400).json({ message: 'Tidak ada data yang diubah' });
+    }
+    if (jenis_sampah_id !== undefined && !(Number.isInteger(jenis_sampah_id) && jenis_sampah_id > 0)) {
+      return res.status(400).json({ message: 'jenis_sampah_id wajib berupa angka' });
+    }
+    if (berat_kg !== undefined && (typeof berat_kg !== 'number' || berat_kg < 0.01 || berat_kg > 10000)) {
+      return res.status(400).json({ message: 'berat_kg harus angka 0.01 sampai 10000' });
+    }
+    if (tanggal !== undefined && !tanggalValid(tanggal)) {
+      return res.status(400).json({ message: 'Format tanggal harus YYYY-MM-DD' });
+    }
+
+    const hasil = await sequelize.transaction(async (t) => {
+      const setoran = await Setoran.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!setoran) return { status: 404, message: 'Setoran tidak ditemukan' };
+
+      const warga = await User.findByPk(setoran.user_id, { transaction: t, lock: t.LOCK.UPDATE });
+
+      const jenisBaru = jenis_sampah_id ?? setoran.jenis_sampah_id;
+      const beratBaru = berat_kg !== undefined
+        ? Math.round(berat_kg * 100) / 100
+        : Number(setoran.berat_kg);
+      let poinBaru = setoran.poin_didapat;
+
+      // Poin dihitung ulang hanya kalau jenis atau berat berubah
+      if (jenisBaru !== setoran.jenis_sampah_id || beratBaru !== Number(setoran.berat_kg)) {
+        const jenis = await JenisSampah.findByPk(jenisBaru, { transaction: t });
+        if (!jenis) return { status: 404, message: 'Jenis sampah tidak ditemukan' };
+        poinBaru = Math.round(beratBaru * jenis.poin_per_kg);
+      }
+
+      const selisih = poinBaru - setoran.poin_didapat;
+      if (warga.saldo_poin + selisih < 0) {
+        return { status: 400, message: 'Saldo poin warga tidak cukup untuk perubahan ini' };
+      }
+
+      await setoran.update({
+        jenis_sampah_id: jenisBaru,
+        berat_kg: beratBaru,
+        poin_didapat: poinBaru,
+        tanggal: tanggal ?? setoran.tanggal,
+      }, { transaction: t });
+      if (selisih !== 0) await warga.increment('saldo_poin', { by: selisih, transaction: t });
+
+      return { status: 200, message: 'Setoran diubah', data: setoran };
+    });
+
+    const { status, ...body } = hasil;
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('Ubah setoran gagal:', error.message);
+    return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+  }
+}
+
+module.exports = { getAll, create, update };
