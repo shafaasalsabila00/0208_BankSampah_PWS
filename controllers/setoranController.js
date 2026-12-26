@@ -149,4 +149,34 @@ async function update(req, res) {
   }
 }
 
-module.exports = { getAll, create, update };
+async function remove(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ message: 'ID setoran tidak valid' });
+    }
+
+    const hasil = await sequelize.transaction(async (t) => {
+      const setoran = await Setoran.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!setoran) return { status: 404, message: 'Setoran tidak ditemukan' };
+
+      const warga = await User.findByPk(setoran.user_id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (warga.saldo_poin < setoran.poin_didapat) {
+        return { status: 400, message: 'Saldo poin warga tidak cukup, setoran tidak bisa dihapus' };
+      }
+
+      await warga.decrement('saldo_poin', { by: setoran.poin_didapat, transaction: t });
+      await setoran.destroy({ transaction: t });
+
+      return { status: 200, message: 'Setoran dihapus' };
+    });
+
+    const { status, ...body } = hasil;
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('Hapus setoran gagal:', error.message);
+    return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+  }
+}
+
+module.exports = { getAll, create, update, remove };
