@@ -52,4 +52,36 @@ async function create(req, res) {
   }
 }
 
-module.exports = { getAll, create };
+async function update(req, res) {
+  try {
+    const { id } = req.params;
+    const { nama, email, no_telepon, alamat } = req.body || {};
+
+    if ([nama, email].some((v) => typeof v !== 'string' || !v.trim())) {
+      return res.status(400).json({ message: 'Nama dan email wajib diisi' });
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      return res.status(400).json({ message: 'Format email tidak valid' });
+    }
+
+    const user = /^\d+$/.test(id)
+      ? await User.findOne({ where: { id, role: 'warga' } })
+      : null;
+    if (!user) {
+      return res.status(404).json({ message: 'Warga tidak ditemukan' });
+    }
+
+    await user.update({ nama: nama.trim(), email: email.trim().toLowerCase(), no_telepon, alamat });
+
+    const data = await User.findByPk(user.id, { attributes: kolomWarga });
+    return res.status(200).json({ message: 'Warga diperbarui', data });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ message: 'Email sudah terdaftar' });
+    }
+    console.error('Ubah warga gagal:', error.message);
+    return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+  }
+}
+
+module.exports = { getAll, create, update };
