@@ -1,5 +1,5 @@
 const sequelize = require('../config/database');
-const User = require('./user');
+const User = require('./User');
 const JenisSampah = require('./JenisSampah');
 const Hadiah = require('./Hadiah');
 const Setoran = require('./Setoran');
