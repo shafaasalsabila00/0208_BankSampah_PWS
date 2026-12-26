@@ -9,3 +9,4 @@ Backend project akhir Pengembangan Web Service.
 - Menambahkan endpoint `GET /api/health`
 - Koneksi Supabase, model, relasi, dan seed petugas
 - Endpoint `POST /api/auth/register`
+- Endpoint login, refresh token, dan logout
