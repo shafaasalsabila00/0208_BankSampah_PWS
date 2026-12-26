@@ -1,10 +1,11 @@
 const express = require('express');
 const { verifyToken, onlyPetugas } = require('../middleware/auth');
-const { getAll, create } = require('../controllers/hadiahController');
+const { getAll, create, update } = require('../controllers/hadiahController');
 
 const router = express.Router();
 
 router.get('/', verifyToken, getAll);
 router.post('/', verifyToken, onlyPetugas, create);
+router.put('/:id', verifyToken, onlyPetugas, update);
 
 module.exports = router;
