@@ -10,6 +10,7 @@ app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/profil', require('./routes/profilRoutes'));
 app.use('/api/jenis-sampah', require('./routes/jenisSampahRoutes'));
+app.use('/api/hadiah', require('./routes/hadiahRoutes'));
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ message: 'API BankSampah berjalan' });
