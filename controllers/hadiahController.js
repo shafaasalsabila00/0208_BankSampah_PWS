@@ -64,4 +64,23 @@ async function update(req, res) {
   }
 }
 
-module.exports = { getAll, create, update };
+async function remove(req, res) {
+  try {
+    const { id } = req.params;
+    const data = /^\d+$/.test(id) ? await Hadiah.findByPk(id) : null;
+    if (!data) {
+      return res.status(404).json({ message: 'Hadiah tidak ditemukan' });
+    }
+
+    await data.destroy();
+    return res.status(200).json({ message: 'Hadiah dihapus' });
+  } catch (error) {
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(409).json({ message: 'Hadiah sudah dipakai di penukaran' });
+    }
+    console.error('Hapus hadiah gagal:', error.message);
+    return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+  }
+}
+
+module.exports = { getAll, create, update, remove };
