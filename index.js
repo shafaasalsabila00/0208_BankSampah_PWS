@@ -15,6 +15,7 @@ app.use('/api/warga', require('./routes/wargaRoutes'));
 app.use('/api/setoran', require('./routes/setoranRoutes'));
 app.use('/api/penukaran', require('./routes/penukaranRoutes'));
 app.use('/api-docs', require('./routes/docsRoutes'));
+app.get('/', (req, res) => res.redirect('/api-docs'));
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ message: 'API BankSampah berjalan' });
